@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ギリシャ文字トレーナ — アプリ工場 #254</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", "Yu Gothic", sans-serif; }
+  .fade-in { animation: fadeIn 0.4s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .gk-card { transition: all 0.3s; }
+  .gk-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.12); }
+  .opt-btn { transition: all 0.2s; }
+  .opt-btn:hover:not(:disabled) { transform: translateY(-2px); }
+  .opt-btn.correct { background: #10b981 !important; color: white !important; border-color: #10b981 !important; }
+  .opt-btn.wrong { background: #ef4444 !important; color: white !important; border-color: #ef4444 !important; }
+  .progress-bar { transition: width 0.5s ease-out; }
+  :focus-visible { outline: 3px solid #8b5cf6; outline-offset: 3px; }
+  .serif { font-family: 'Times New Roman', 'Hiragino Mincho Pro', serif; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-violet-50 via-purple-50 to-fuchsia-50 min-h-screen">
+
+<header class="bg-gradient-to-r from-violet-700 via-purple-700 to-fuchsia-700 text-white shadow-xl">
+  <div class="max-w-5xl mx-auto px-6 py-8">
+    <span class="inline-block bg-white/25 backdrop-blur-sm px-3 py-1 rounded-full text-sm font-bold mb-3">🏭 アプリ工場 #254</span>
+    <h1 class="text-4xl font-bold mb-2">Αα ギリシャ文字トレーナ</h1>
+    <p class="text-violet-100">24文字をカード学習 → 4択クイズ → 苦手リプレイで完全制覇。</p>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-6 py-8 space-y-6">
+
+  <nav class="bg-white rounded-2xl shadow-lg p-3 fade-in">
+    <div class="flex flex-wrap gap-2 justify-center" role="tablist" aria-label="モード選択">
+      <button data-tab="learn" class="tab-btn px-5 py-2 rounded-full bg-violet-100 text-violet-900 font-bold hover:bg-violet-200" aria-label="学習モード">📚 学習カード</button>
+      <button data-tab="quiz-l2n" class="tab-btn px-5 py-2 rounded-full bg-violet-100 text-violet-900 font-bold hover:bg-violet-200" aria-label="文字から名前を当てるクイズ">🅰️→📝 文字→名前</button>
+      <button data-tab="quiz-n2l" class="tab-btn px-5 py-2 rounded-full bg-violet-100 text-violet-900 font-bold hover:bg-violet-200" aria-label="名前から文字を当てるクイズ">📝→🅰️ 名前→文字</button>
+      <button data-tab="progress" class="tab-btn px-5 py-2 rounded-full bg-violet-100 text-violet-900 font-bold hover:bg-violet-200" aria-label="進捗">📊 進捗</button>
+    </div>
+  </nav>
+
+  <!-- Learn -->
+  <section id="tab-learn" class="tab-section bg-white rounded-2xl shadow-lg p-6 fade-in">
+    <h2 class="text-xl font-bold mb-4 text-gray-800">📚 学習カード（24文字）</h2>
+    <div id="learnGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+  </section>
+
+  <!-- Quiz -->
+  <section id="tab-quiz" class="tab-section hidden bg-white rounded-2xl shadow-lg p-6 fade-in">
+    <div class="flex justify-between items-center mb-3 text-sm text-gray-600">
+      <span>問題 <span id="qIdx" class="font-bold text-violet-700">1</span> / <span id="qTot">10</span></span>
+      <span>正解 <span id="qOk" class="font-bold text-green-600">0</span></span>
+    </div>
+    <div class="bg-violet-50 rounded-xl p-8 text-center mb-4">
+      <div id="qPrompt" class="serif text-7xl font-bold text-violet-900"></div>
+      <div id="qPromptSub" class="text-sm text-violet-700 mt-2"></div>
+    </div>
+    <div id="qOpts" class="grid grid-cols-2 gap-3" role="group" aria-label="選択肢"></div>
+    <div id="qFeedback" class="mt-4 text-center min-h-[2rem] font-bold" role="status" aria-live="polite"></div>
+    <div class="mt-3 flex justify-between items-center">
+      <div class="flex gap-2">
+        <label class="flex items-center gap-1 text-sm"><input id="weakOnly" type="checkbox" class="w-4 h-4" aria-label="苦手文字のみ出題" /> 苦手のみ</label>
+      </div>
+      <div class="flex gap-2">
+        <button id="qNext" class="hidden px-4 py-2 rounded-full bg-violet-600 text-white font-bold" aria-label="次の問題">次へ ▶</button>
+        <button id="qRestart" class="px-4 py-2 rounded-full bg-gray-200 text-gray-700 font-bold hover:bg-gray-300" aria-label="クイズ再開始">🔄 リスタート</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Progress -->
+  <section id="tab-progress" class="tab-section hidden bg-white rounded-2xl shadow-lg p-6 fade-in">
+    <h2 class="text-xl font-bold mb-4 text-gray-800">📊 進捗トラッカー</h2>
+    <div class="grid grid-cols-3 gap-3 mb-5">
+      <div class="bg-violet-50 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-500">総出題</div>
+        <div id="statSeen" class="text-2xl font-bold text-violet-700">0</div>
+      </div>
+      <div class="bg-green-50 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-500">正解率</div>
+        <div id="statAcc" class="text-2xl font-bold text-green-600">-</div>
+      </div>
+      <div class="bg-yellow-50 rounded-xl p-3 text-center">
+        <div class="text-xs text-gray-500">ハイスコア</div>
+        <div id="statHi" class="text-2xl font-bold text-yellow-600">-</div>
+      </div>
+    </div>
+    <h3 class="font-bold text-gray-700 mb-2">文字別正答率</h3>
+    <div id="progGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm"></div>
+    <div class="mt-4">
+      <button id="resetProgress" class="px-4 py-2 rounded-full bg-red-100 text-red-700 font-bold hover:bg-red-200" aria-label="進捗をリセット">🗑️ 進捗リセット</button>
+    </div>
+  </section>
+</main>
+
+<footer class="text-center text-gray-500 text-sm py-6">🏭 アプリ工場 #254 / MIT License</footer>
+
+<script>
+const KEY = 'app-factory-greek-alphabet-trainer-v1';
+
+// 24 Greek letters: upper, lower, name(jp), name(en), usage
+const LETTERS = [
+  { U:'Α', L:'α', jp:'アルファ', en:'alpha', use:'角度・係数（線形回帰の切片α）' },
+  { U:'Β', L:'β', jp:'ベータ', en:'beta', use:'ベータ分布・β係数（回帰）' },
+  { U:'Γ', L:'γ', jp:'ガンマ', en:'gamma', use:'ガンマ関数・光ガンマ補正' },
+  { U:'Δ', L:'δ', jp:'デルタ', en:'delta', use:'差分・微小変化量（Δx）' },
+  { U:'Ε', L:'ε', jp:'イプシロン', en:'epsilon', use:'微小量（極限ε-δ論法）' },
+  { U:'Ζ', L:'ζ', jp:'ゼータ', en:'zeta', use:'リーマンゼータ関数 ζ(s)' },
+  { U:'Η', L:'η', jp:'イータ', en:'eta', use:'効率・学習率η（機械学習）' },
+  { U:'Θ', L:'θ', jp:'シータ', en:'theta', use:'角度・極座標（θ）' },
+  { U:'Ι', L:'ι', jp:'イオタ', en:'iota', use:'集合論・微小量' },
+  { U:'Κ', L:'κ', jp:'カッパ', en:'kappa', use:'曲率κ・カッパ係数（一致性）' },
+  { U:'Λ', L:'λ', jp:'ラムダ', en:'lambda', use:'波長λ・固有値・λ式' },
+  { U:'Μ', L:'μ', jp:'ミュー', en:'mu', use:'平均μ・透磁率・マイクロ接頭辞' },
+  { U:'Ν', L:'ν', jp:'ニュー', en:'nu', use:'周波数ν・自由度（統計）' },
+  { U:'Ξ', L:'ξ', jp:'クサイ', en:'xi', use:'確率変数ξ・粒子物理' },
+  { U:'Ο', L:'ο', jp:'オミクロン', en:'omicron', use:'記法O(n)で使用（小o記法）' },
+  { U:'Π', L:'π', jp:'パイ', en:'pi', use:'円周率π・総積記号 Π' },
+  { U:'Ρ', L:'ρ', jp:'ロー', en:'rho', use:'密度ρ・相関係数（統計）' },
+  { U:'Σ', L:'σ', jp:'シグマ', en:'sigma', use:'総和Σ・標準偏差σ' },
+  { U:'Τ', L:'τ', jp:'タウ', en:'tau', use:'時定数τ・トルクτ' },
+  { U:'Υ', L:'υ', jp:'ウプシロン', en:'upsilon', use:'粒子物理・宇宙論' },
+  { U:'Φ', L:'φ', jp:'ファイ', en:'phi', use:'位相φ・黄金比φ' },
+  { U:'Χ', L:'χ', jp:'カイ', en:'chi', use:'χ²検定（統計）' },
+  { U:'Ψ', L:'ψ', jp:'プサイ', en:'psi', use:'波動関数ψ（量子力学）' },
+  { U:'Ω', L:'ω', jp:'オメガ', en:'omega', use:'角速度ω・抵抗Ω' },
+];
+
+let state = load();
+let session = null; // quiz session
+
+function load() {
+  try { const raw = localStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch(e) {}
+  return { stats: {}, totalSeen: 0, totalOk: 0, hiscore: 0 };
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function showTab(tab) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+  if (tab === 'learn') document.getElementById('tab-learn').classList.remove('hidden');
+  else if (tab === 'progress') document.getElementById('tab-progress').classList.remove('hidden');
+  else document.getElementById('tab-quiz').classList.remove('hidden');
+  if (tab === 'quiz-l2n' || tab === 'quiz-n2l') startQuiz(tab === 'quiz-l2n' ? 'l2n' : 'n2l');
+  if (tab === 'progress') renderProgress();
+  // highlight tab
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    b.classList.remove('bg-violet-600', 'text-white');
+    b.classList.add('bg-violet-100', 'text-violet-900');
+  });
+  const active = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+  active.classList.remove('bg-violet-100', 'text-violet-900');
+  active.classList.add('bg-violet-600', 'text-white');
+}
+
+function renderLearn() {
+  const el = document.getElementById('learnGrid');
+  el.innerHTML = '';
+  LETTERS.forEach(l => {
+    const div = document.createElement('div');
+    div.className = 'gk-card rounded-xl bg-gradient-to-br from-violet-100 to-purple-100 p-4 text-center';
+    div.innerHTML = `
+      <div class="serif text-5xl font-bold text-violet-900">${l.U}${l.L}</div>
+      <div class="font-bold text-violet-700 mt-1">${l.jp}</div>
+      <div class="text-xs text-gray-600 mt-1">(${l.en})</div>
+      <div class="text-xs text-gray-700 mt-2 italic">${l.use}</div>
+    `;
+    el.appendChild(div);
+  });
+}
+
+function getWeakLetters() {
+  return LETTERS.filter(l => {
+    const s = state.stats[l.en];
+    if (!s) return false;
+    return s.seen >= 2 && (s.ok / s.seen) < 0.7;
+  });
+}
+
+function startQuiz(mode) {
+  const weakOnly = document.getElementById('weakOnly').checked;
+  let pool = LETTERS.slice();
+  if (weakOnly) {
+    const weak = getWeakLetters();
+    if (weak.length >= 4) pool = weak;
+    else alert('苦手判定された文字が4個未満です。通常出題にフォールバックします。');
+  }
+  const n = Math.min(10, pool.length);
+  const questions = shuffle(pool).slice(0, n);
+  session = { mode, questions, idx: 0, correct: 0 };
+  document.getElementById('qTot').textContent = n;
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const q = session.questions[session.idx];
+  document.getElementById('qIdx').textContent = session.idx + 1;
+  document.getElementById('qOk').textContent = session.correct;
+  document.getElementById('qFeedback').textContent = '';
+  document.getElementById('qFeedback').className = 'mt-4 text-center min-h-[2rem] font-bold';
+  document.getElementById('qNext').classList.add('hidden');
+  if (session.mode === 'l2n') {
+    document.getElementById('qPrompt').textContent = `${q.U}${q.L}`;
+    document.getElementById('qPromptSub').textContent = 'この文字の名前は？';
+  } else {
+    document.getElementById('qPrompt').textContent = q.jp;
+    document.getElementById('qPromptSub').textContent = 'この名前の文字は？';
+  }
+  // 4 options
+  const distractors = shuffle(LETTERS.filter(x => x.en !== q.en)).slice(0, 3);
+  const opts = shuffle([q, ...distractors]);
+  const optsEl = document.getElementById('qOpts');
+  optsEl.innerHTML = '';
+  opts.forEach(o => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn px-4 py-4 rounded-xl bg-white border-2 border-violet-200 text-violet-900 font-bold hover:border-violet-500';
+    if (session.mode === 'l2n') {
+      btn.textContent = o.jp;
+      btn.setAttribute('aria-label', `候補 ${o.jp}`);
+    } else {
+      btn.innerHTML = `<span class="serif text-2xl">${o.U}${o.L}</span>`;
+      btn.setAttribute('aria-label', `候補 ${o.jp}`);
+    }
+    btn.addEventListener('click', () => answer(o, btn, q));
+    optsEl.appendChild(btn);
+  });
+}
+
+function answer(picked, btn, q) {
+  const ok = picked.en === q.en;
+  // disable
+  Array.from(document.getElementById('qOpts').children).forEach(b => {
+    b.disabled = true;
+    if ((session.mode === 'l2n' && b.textContent === q.jp) || (session.mode === 'n2l' && b.textContent.includes(q.U))) {
+      b.classList.add('correct');
+    }
+  });
+  if (!ok) btn.classList.add('wrong');
+  // update stats
+  const st = state.stats[q.en] || { seen: 0, ok: 0 };
+  st.seen += 1;
+  if (ok) st.ok += 1;
+  state.stats[q.en] = st;
+  state.totalSeen += 1;
+  if (ok) state.totalOk += 1;
+  if (ok) session.correct += 1;
+  save();
+  document.getElementById('qOk').textContent = session.correct;
+  document.getElementById('qFeedback').textContent = ok ? `🎉 正解！ ${q.U}${q.L} = ${q.jp}` : `❌ 正解は ${q.U}${q.L} = ${q.jp}`;
+  document.getElementById('qFeedback').classList.add(ok ? 'text-green-600' : 'text-red-600');
+  if (session.idx + 1 < session.questions.length) {
+    document.getElementById('qNext').classList.remove('hidden');
+    document.getElementById('qNext').focus();
+  } else {
+    // session end
+    if (session.correct > state.hiscore) state.hiscore = session.correct;
+    save();
+    document.getElementById('qFeedback').textContent += ` | 終了！スコア ${session.correct}/${session.questions.length}`;
+  }
+}
+
+function renderProgress() {
+  document.getElementById('statSeen').textContent = state.totalSeen;
+  document.getElementById('statAcc').textContent = state.totalSeen === 0 ? '-' : `${Math.round(state.totalOk / state.totalSeen * 100)}%`;
+  document.getElementById('statHi').textContent = state.hiscore || '-';
+  const el = document.getElementById('progGrid');
+  el.innerHTML = '';
+  LETTERS.forEach(l => {
+    const s = state.stats[l.en];
+    const pct = s && s.seen > 0 ? Math.round(s.ok / s.seen * 100) : null;
+    const cls = pct == null ? 'bg-gray-100' : pct >= 70 ? 'bg-green-100' : pct >= 40 ? 'bg-yellow-100' : 'bg-red-100';
+    const div = document.createElement('div');
+    div.className = `rounded-lg p-2 ${cls} flex items-center justify-between`;
+    div.innerHTML = `<span><span class="serif font-bold">${l.U}${l.L}</span> ${l.jp}</span><span class="font-bold">${pct == null ? '未' : pct + '%'}</span>`;
+    el.appendChild(div);
+  });
+}
+
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
+document.getElementById('qNext').addEventListener('click', () => { session.idx += 1; renderQuiz(); });
+document.getElementById('qRestart').addEventListener('click', () => startQuiz(session ? session.mode : 'l2n'));
+document.getElementById('resetProgress').addEventListener('click', () => {
+  if (!confirm('進捗を全てリセットしますか？')) return;
+  state = { stats: {}, totalSeen: 0, totalOk: 0, hiscore: 0 };
+  save(); renderProgress();
+});
+
+renderLearn();
+showTab('learn');
+</script>
+</body>
+</html>
